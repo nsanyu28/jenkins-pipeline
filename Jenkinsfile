@@ -1,18 +1,25 @@
+
 pipeline {
     agent any
+
     tools {
         jdk 'jdk1947'
         maven 'maven1947'
     }
+
     environment {
         SCANNER_HOME = tool 'sonar-scanner'
+        DOCKER_IMAGE = 'sanyuktanirmal/jenkins-pipeline:latest'
     }
+
     stages {
         stage('Code Checkout') {
             steps {
-                git branch: 'main', url: 'https://github.com/sukhada30github/Jenkins-CICD-Pipeline-Project.git'
+                git branch: 'main',
+                url: 'https://github.com/sukhada30github/Jenkins-CICD-Pipeline-Project.git'
             }
         }
+
         stage('Code Build') {
             steps {
                 echo 'Starting Code Build...'
@@ -20,6 +27,7 @@ pipeline {
                 echo 'Code Build Completed Successfully'
             }
         }
+
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('sonarqube1947') {
@@ -27,6 +35,7 @@ pipeline {
                 }
             }
         }
+
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -34,18 +43,20 @@ pipeline {
                 }
             }
         }
+
         stage('Docker Build & Push') {
             steps {
                 withDockerRegistry(credentialsId: 'docker-cred', url: 'https://index.docker.io/v1/') {
-                    sh 'docker build -t vinitshimpi/jenkins-demo-app:latest ./jenkins-pipeline-project-files'
-                    sh 'docker push vinitshimpi/jenkins-demo-app:latest'
+                    sh 'docker build -t $DOCKER_IMAGE ./jenkins-pipeline-project-files'
+                    sh 'docker push $DOCKER_IMAGE'
                 }
             }
         }
+
         stage('Deploy to Kubernetes') {
             steps {
                 sh '''
-                    cat > deployment.yaml <<'EOF'
+                    cat > deployment.yaml <<EOF
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -64,7 +75,7 @@ spec:
     spec:
       containers:
         - name: jenkins-demo-app
-          image: vinitshimpi/jenkins-demo-app:latest
+          image: $DOCKER_IMAGE
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
@@ -81,6 +92,7 @@ spec:
               cpu: "500m"
               memory: "512Mi"
 EOF
+
                     cat > service.yaml <<'EOF'
 apiVersion: v1
 kind: Service
@@ -97,6 +109,7 @@ spec:
       targetPort: 8080
       nodePort: 30080
 EOF
+
                     kubectl apply -f deployment.yaml
                     kubectl apply -f service.yaml
                     kubectl rollout status deployment/jenkins-demo-app --timeout=180s
@@ -105,9 +118,10 @@ EOF
             }
         }
     }
+
     post {
         always {
-            echo 'Pipeline completed successfully!'
+            echo 'Pipeline execution completed.'
         }
     }
 }
