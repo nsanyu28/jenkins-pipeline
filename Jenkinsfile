@@ -113,7 +113,7 @@ EOF
                     kubectl apply -f deployment.yaml
                     kubectl apply -f service.yaml
                     kubectl rollout status deployment/jenkins-pipeline --timeout=180s
-                    kubectl get pods,svc -l app=jenkins-demo-app
+                    kubectl get pods,svc -l app=jenkins-pipeline
                 '''
             }
         }
