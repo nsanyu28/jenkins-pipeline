@@ -17,6 +17,7 @@ pipeline {
             steps {
                 git branch: 'main',
                 url: 'https://github.com/nsanyu28/jenkins-pipeline.git'
+                
             }
         }
 
@@ -74,7 +75,7 @@ spec:
         app: jenkins-pipeline
     spec:
       containers:
-        - name: jenkins-demo-app
+        - name: jenkins-pipeline
           image: $DOCKER_IMAGE
           imagePullPolicy: Always
           ports:
