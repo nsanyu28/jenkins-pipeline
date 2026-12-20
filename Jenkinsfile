@@ -3,8 +3,8 @@ pipeline {
     agent any
 
     tools {
-        jdk 'jdk1947'
-        maven 'maven1947'
+        jdk 'jdk'
+        maven 'maven3'
     }
 
     environment {
@@ -16,7 +16,7 @@ pipeline {
         stage('Code Checkout') {
             steps {
                 git branch: 'main',
-                url: 'https://github.com/sukhada30github/Jenkins-CICD-Pipeline-Project.git'
+                url: 'https://github.com/nsanyu28/jenkins-pipeline.git'
             }
         }
 
@@ -60,18 +60,18 @@ pipeline {
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: jenkins-demo-app
+  name: jenkins-pipeline
   labels:
-    app: jenkins-demo-app
+    app: jenkins-pipeline
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: jenkins-demo-app
+      app: jenkins-pipeline
   template:
     metadata:
       labels:
-        app: jenkins-demo-app
+        app: jenkins-pipeline
     spec:
       containers:
         - name: jenkins-demo-app
@@ -97,13 +97,13 @@ EOF
 apiVersion: v1
 kind: Service
 metadata:
-  name: jenkins-demo-app
+  name: jenkins-pipeline
   labels:
-    app: jenkins-demo-app
+    app: jenkins-pipeline
 spec:
   type: NodePort
   selector:
-    app: jenkins-demo-app
+    app:jenkins-pipeline
   ports:
     - port: 80
       targetPort: 8080
@@ -112,7 +112,7 @@ EOF
 
                     kubectl apply -f deployment.yaml
                     kubectl apply -f service.yaml
-                    kubectl rollout status deployment/jenkins-demo-app --timeout=180s
+                    kubectl rollout status deployment/jenkins-pipeline --timeout=180s
                     kubectl get pods,svc -l app=jenkins-demo-app
                 '''
             }
