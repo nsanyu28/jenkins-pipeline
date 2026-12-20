@@ -1,63 +1,8 @@
 
-pipeline {
-    agent any
-
-    tools {
-        jdk 'jdk'
-        maven 'maven3'
-    }
-
-    environment {
-        SCANNER_HOME = tool 'sonar-scanner'
-        DOCKER_IMAGE = 'sanyuktanirmal/jenkins-pipeline:latest'
-    }
-
-    stages {
-        stage('Code Checkout') {
-            steps {
-                git branch: 'main',
-                url: 'https://github.com/nsanyu28/jenkins-pipeline.git'
-                
-            }
-        }
-
-        stage('Code Build') {
-            steps {
-                echo 'Starting Code Build...'
-                sh 'ls -la'
-                echo 'Code Build Completed Successfully'
-            }
-        }
-
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('sonarqube1947') {
-                    sh '$SCANNER_HOME/bin/sonar-scanner -Dsonar.projectKey=jenkins-cicd -Dsonar.projectName=Jenkins-CICD-Pipeline-Project -Dsonar.sources=jenkins-pipeline-project-files'
-                }
-            }
-        }
-
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
-
-        stage('Docker Build & Push') {
-            steps {
-                withDockerRegistry(credentialsId: 'docker-cred', url: 'https://index.docker.io/v1/') {
-                    sh 'docker build -t $DOCKER_IMAGE ./jenkins-pipeline-project-files'
-                    sh 'docker push $DOCKER_IMAGE'
-                }
-            }
-        }
-
-        stage('Deploy to Kubernetes') {
-            steps {
-                sh '''
-                    cat > deployment.yaml <<EOF
+stage('Deploy to Kubernetes') {
+    steps {
+        sh """
+            cat > deployment.yaml <<EOF_DEPLOY
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -76,7 +21,7 @@ spec:
     spec:
       containers:
         - name: jenkins-pipeline
-          image: $DOCKER_IMAGE
+          image: ${DOCKER_IMAGE}
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
@@ -92,9 +37,9 @@ spec:
             limits:
               cpu: "500m"
               memory: "512Mi"
-EOF
+EOF_DEPLOY
 
-                    cat > service.yaml <<'EOF'
+            cat > service.yaml <<EOF_SERVICE
 apiVersion: v1
 kind: Service
 metadata:
@@ -104,25 +49,17 @@ metadata:
 spec:
   type: NodePort
   selector:
-    app:jenkins-pipeline
+    app: jenkins-pipeline
   ports:
     - port: 80
       targetPort: 8080
       nodePort: 30080
-EOF
+EOF_SERVICE
 
-                    kubectl apply -f deployment.yaml
-                    kubectl apply -f service.yaml
-                    kubectl rollout status deployment/jenkins-pipeline --timeout=180s
-                    kubectl get pods,svc -l app=jenkins-pipeline
-                '''
-            }
-        }
-    }
-
-    post {
-        always {
-            echo 'Pipeline execution completed.'
-        }
+            kubectl apply -f deployment.yaml
+            kubectl apply -f service.yaml
+            kubectl rollout status deployment/jenkins-pipeline --timeout=180s
+            kubectl get pods,svc -l app=jenkins-pipeline
+        """
     }
 }
